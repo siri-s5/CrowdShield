@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stampede Detector - Advanced Monitoring System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 50%, #16213e 100%);
+            color: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 212, 255, 0.05) 100%);
+            padding: 25px;
+            border-bottom: 2px solid #00d4ff;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 212, 255, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 500;
+        }
+
+        main {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .video-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 212, 255, 0.05) 100%);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(0, 212, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .video-header {
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 212, 255, 0.1) 100%);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            font-size: 14px;
+            color: #aaa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            color: #ff4444;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .pulse {
+            width: 12px;
+            height: 12px;
+            background: #ff4444;
+            border-radius: 50%;
+            animation: pulse 1.2s infinite;
+            box-shadow: 0 0 10px #ff4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        #videoStream {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #000;
+        }
+
+        .stats-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .stats-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .stats-panel::-webkit-scrollbar-track {
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .stats-panel::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #00d4ff 0%, #0099cc 100%);
+            border-radius: 4px;
+        }
+
+        .alert-card {
+            border: 2px solid #333;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.7) 100%);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .alert-card.GREEN {
+            border: 2px solid #3cbb4a;
+            background: linear-gradient(135deg, rgba(60, 187, 74, 0.12) 0%, rgba(0, 0, 0, 0.8) 100%);
+        }
+
+        .alert-card.GREEN .state-circle {
+            background: linear-gradient(135deg, #3cbb4a 0%, #2a8a35 100%);
+            box-shadow: 0 0 30px rgba(60, 187, 74, 1), inset 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .alert-card.YELLOW {
+            border: 2px solid #ffa500;
+            background: linear-gradient(135deg, rgba(255, 165, 0, 0.12) 0%, rgba(0, 0, 0, 0.8) 100%);
+            animation: pulse-yellow 1s infinite;
+        }
+
+        .alert-card.YELLOW .state-circle {
+            background: linear-gradient(135deg, #ffa500 0%, #ff8c00 100%);
+            box-shadow: 0 0 30px rgba(255, 165, 0, 1), inset 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .alert-card.RED {
+            border: 2px solid #ff3333;
+            background: linear-gradient(135deg, rgba(255, 51, 51, 0.12) 0%, rgba(0, 0, 0, 0.8) 100%);
+            animation: pulse-red 0.6s infinite;
+        }
+
+        .alert-card.RED .state-circle {
+            background: linear-gradient(135deg, #ff3333 0%, #cc0000 100%);
+            box-shadow: 0 0 40px rgba(255, 51, 51, 1), inset 0 0 15px rgba(255, 255, 255, 0.2);
+            animation: blink 0.6s infinite;
+        }
+
+        @keyframes pulse-yellow {
+            0%, 100% { border-color: #ffa500; }
+            50% { border-color: #ffcc00; }
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { border-color: #ff3333; }
+            50% { border-color: #ff6666; }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .state-circle {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .alert-state {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .alert-message {
+            font-size: 15px;
+            color: #ddd;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.2);
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px 10px 0 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px 20px;
+            background: transparent;
+            border: none;
+            color: #888;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: #00d4ff;
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            color: #00d4ff;
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00d4ff 0%, #0099cc 100%);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 18px;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 212, 255, 0.02) 100%);
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            border-radius: 0 0 10px 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .grid-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.08) 0%, rgba(0, 0, 0, 0.8) 100%);
+            border: 1.5px solid rgba(0, 212, 255, 0.25);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .metric-card:hover {
+            border-color: rgba(0, 212, 255, 0.5);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stats-grid-full {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .large-stat {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.08) 0%, rgba(0, 0, 0, 0.8) 100%);
+            border: 1.5px solid rgba(0, 212, 255, 0.25);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .large-stat:hover {
+            border-color: rgba(0, 212, 255, 0.6);
+            box-shadow: 0 12px 40px rgba(0, 212, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .large-stat-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .large-stat-value {
+            font-size: 40px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .info-item {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.05) 0%, rgba(0, 0, 0, 0.7) 100%);
+            border-left: 4px solid #00d4ff;
+            padding: 14px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+        }
+
+        .info-item:hover {
+            border-left-color: #00ff88;
+            border-color: rgba(0, 212, 255, 0.4);
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.15);
+        }
+
+        .info-item-label {
+            font-size: 9px;
+            color: #777;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .info-item-value {
+            font-size: 15px;
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .timestamp {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+            padding: 12px;
+            border-top: 1px solid rgba(0, 212, 255, 0.15);
+            margin-top: auto;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🚨 STAMPEDE DETECTOR</h1>
+        <p class="subtitle">Real-Time Crowd Monitoring System</p>
+    </header>
+
+    <main>
+        <div class="video-section">
+            <div class="video-header">
+                <span><span class="live-indicator"><span class="pulse"></span>LIVE FEED</span></span>
+                <span id="fps">FPS: --</span>
+            </div>
+            <img id="videoStream" src="/video_feed" alt="Live Video Feed">
+        </div>
+
+        <div class="stats-panel">
+            <div class="alert-card GREEN" id="alertCard">
+                <div class="alert-state">
+                    <span class="state-circle" id="stateCircle"></span>
+                    <span id="stateText">GREEN</span>
+                </div>
+                <div class="alert-message" id="alertMessage">SAFE - All Clear</div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+                <button class="tab-btn" onclick="switchTab('analytics')">Analytics</button>
+                <button class="tab-btn" onclick="switchTab('system')">System</button>
+            </div>
+
+            <div id="overview" class="tab-content active">
+                <div class="grid-stats">
+                    <div class="metric-card">
+                        <div class="metric-label">People Count</div>
+                        <div class="metric-value" id="peopleCount">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Density</div>
+                        <div class="metric-value" id="density">0.0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Avg Motion</div>
+                        <div class="metric-value" id="avgMotion">0.0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">FPS</div>
+                        <div class="metric-value" id="fpsValue">0.0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="analytics" class="tab-content">
+                <div class="stats-grid-full">
+                    <div class="large-stat">
+                        <div class="large-stat-label">Peak People Count</div>
+                        <div class="large-stat-value" id="peakCount">0</div>
+                    </div>
+                    <div class="large-stat">
+                        <div class="large-stat-label">Avg Density</div>
+                        <div class="large-stat-value" id="avgDensity">0.0</div>
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-item-label">Alerts Triggered</div>
+                        <div class="info-item-value" id="alertsCount">0</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-label">Current Status</div>
+                        <div class="info-item-value" id="currentStatus">All Systems Operational</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="system" class="tab-content">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-item-label">Model</div>
+                        <div class="info-item-value">YOLOv8 Nano (yolov8n.pt)</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-label">Resolution</div>
+                        <div class="info-item-value">640 × 480</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-label">Camera Index</div>
+                        <div class="info-item-value">0</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-label">Framework</div>
+                        <div class="info-item-value">Flask + Python</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-label">Server</div>
+                        <div class="info-item-value">127.0.0.1:5000</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-item-label">Uptime</div>
+                        <div class="info-item-value" id="uptime">00:00:00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timestamp" id="timestamp">Last update: --:--:--</div>
+        </div>
+    </main>
+
+    <script>
+        let peakPeopleCount = 0;
+        let totalAlertsTriggered = 0;
+        let previousState = "GREEN";
+        let startTime = Date.now();
+
+        function switchTab(tabName) {
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(tab => tab.classList.remove('active'));
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function updateStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+
+                document.getElementById('peopleCount').textContent = data.people_count;
+                document.getElementById('density').textContent = data.density;
+                document.getElementById('avgMotion').textContent = data.avg_motion;
+                document.getElementById('fpsValue').textContent = data.fps;
+                document.getElementById('fps').textContent = `FPS: ${data.fps}`;
+                document.getElementById('timestamp').textContent = `Last update: ${data.timestamp}`;
+
+                if (data.people_count > peakPeopleCount) {
+                    peakPeopleCount = data.people_count;
+                }
+                document.getElementById('peakCount').textContent = peakPeopleCount;
+
+                if (data.state !== previousState && data.state !== "GREEN") {
+                    totalAlertsTriggered++;
+                }
+                previousState = data.state;
+                document.getElementById('alertsCount').textContent = totalAlertsTriggered;
+
+                const uptime = Math.floor((Date.now() - startTime) / 1000);
+                const hours = Math.floor(uptime / 3600);
+                const minutes = Math.floor((uptime % 3600) / 60);
+                const seconds = uptime % 60;
+                document.getElementById('uptime').textContent = 
+                    `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                const alertCard = document.getElementById('alertCard');
+                const stateText = document.getElementById('stateText');
+                const alertMessage = document.getElementById('alertMessage');
+
+                alertCard.classList.remove('GREEN', 'YELLOW', 'RED');
+                alertCard.classList.add(data.state);
+                stateText.textContent = data.state;
+                alertMessage.textContent = data.alert_message;
+
+                let statusMsg = "All Systems Operational";
+                if (data.state === "YELLOW") statusMsg = "⚠ Warning - Monitor Crowd";
+                else if (data.state === "RED") statusMsg = "🚨 Critical - Stampede Risk";
+                document.getElementById('currentStatus').textContent = statusMsg;
+
+            } catch (error) {
+                console.error('Error fetching status:', error);
+            }
+        }
+
+        updateStatus();
+        setInterval(updateStatus, 500);
+
+        const videoStream = document.getElementById('videoStream');
+        videoStream.addEventListener('error', () => {
+            console.warn('Video stream error, attempting to reconnect...');
+            setTimeout(() => {
+                videoStream.src = '/video_feed?' + new Date().getTime();
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
