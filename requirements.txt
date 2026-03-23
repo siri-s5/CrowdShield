@@ -1,4 +1,4 @@
-torch --index-url https://download.pytorch.org/whl/cpu
-opencv-python-headless
-numpy
 flask
+numpy
+opencv-python-headless
+gunicorn
